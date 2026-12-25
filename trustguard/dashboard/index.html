@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRUSTGUARD-X // セキュリティシステム</title>
+<style>
+/* ── FONTS ── */
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Press+Start+2P&display=swap');
+
+/* ── RESET & BASE ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:        #0a0005;
+  --bg2:       #100010;
+  --pink:      #ff2d78;
+  --pink-dim:  #cc1155;
+  --cyan:      #00ffe7;
+  --yellow:    #ffe600;
+  --white:     #f0e6ff;
+  --red:       #cc0022;
+  --grid:      rgba(255,45,120,.07);
+  --scan:      rgba(0,0,0,.18);
+  --mono:      'Share Tech Mono', monospace;
+  --pixel:     'Press Start 2P', monospace;
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--white);
+  font-family:var(--mono);
+  font-size:13px;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── CRT OVERLAY ── */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
+  background:
+    repeating-linear-gradient(0deg,
+      var(--scan) 0px, var(--scan) 1px,
+      transparent 1px, transparent 3px);
+  opacity:.35;
+}
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:9998;
+  background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.7) 100%);
+}
+
+/* ── HALFTONE GRID BG ── */
+.grid-bg{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;
+}
+
+/* ── LAYOUT ── */
+.shell{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh}
+
+/* ── HEADER / TITLE BAR ── */
+.titlebar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;height:48px;
+  background:var(--bg2);
+  border-bottom:2px solid var(--pink);
+  box-shadow:0 0 18px var(--pink-dim);
+  position:sticky;top:0;z-index:100;
+}
+.titlebar-left{display:flex;align-items:center;gap:12px}
+.titlebar-logo{
+  font-family:var(--pixel);font-size:9px;color:var(--pink);
+  text-shadow:0 0 8px var(--pink),2px 0 0 var(--cyan);
+  letter-spacing:.05em;
+}
+.titlebar-sub{font-size:9px;color:var(--cyan);opacity:.7;letter-spacing:.15em}
+.titlebar-right{display:flex;align-items:center;gap:14px;font-size:10px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#0f0;box-shadow:0 0 6px #0f0;animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.clock{font-family:var(--pixel);font-size:8px;color:var(--cyan)}
+
+/* ── NAV TABS ── */
+.nav{
+  display:flex;border-bottom:1px solid var(--pink-dim);
+  background:var(--bg2);padding:0 20px;
+}
+.nav-btn{
+  background:none;border:none;cursor:pointer;
+  font-family:var(--pixel);font-size:7px;
+  color:#666;padding:10px 14px;
+  border-bottom:2px solid transparent;
+  transition:all .15s;letter-spacing:.05em;
+  position:relative;
+}
+.nav-btn:hover{color:var(--pink);text-shadow:0 0 8px var(--pink)}
+.nav-btn.active{
+  color:var(--pink);border-bottom-color:var(--pink);
+  text-shadow:0 0 10px var(--pink);
+}
+.nav-btn.active::after{
+  content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;
+  background:var(--pink);box-shadow:0 0 8px var(--pink);
+}
+
+/* ── MAIN CONTENT ── */
+.content{flex:1;padding:20px;max-width:1400px;width:100%;margin:0 auto}
+
+/* ── PAGE visibility ── */
+.page{display:none}.page.active{display:block}
+
+/* ── SECTION HEADING ── */
+.sec-head{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:14px;padding-bottom:6px;
+  border-bottom:1px solid rgba(255,45,120,.3);
+}
+.sec-head h2{font-family:var(--pixel);font-size:8px;color:var(--pink);letter-spacing:.1em;text-shadow:0 0 10px var(--pink)}
+.sec-head .kana{font-size:9px;color:var(--cyan);opacity:.6}
+
+/* ── CARDS ── */
+.card{
+  background:rgba(16,0,16,.85);
+  border:1px solid var(--pink-dim);
+  border-radius:0;
+  padding:14px 16px;
+  position:relative;
+  overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--pink),var(--cyan),var(--pink));
+  animation:glide 3s linear infinite;
+}
+@keyframes glide{0%{background-position:0}100%{background-position:200%}}
+.card-title{
+  font-family:var(--pixel);font-size:7px;
+  color:var(--cyan);letter-spacing:.12em;
+  margin-bottom:10px;
+}
+
+/* ── GRID LAYOUTS ── */
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:900px){.grid-4,.grid-3{grid-template-columns:1fr 1fr}.grid-2{grid-template-columns:1fr}}
+
+/* ── TRUST GAUGE ── */
+.gauge-wrap{text-align:center;padding:8px 0}
+.gauge-label{font-family:var(--pixel);font-size:6px;color:var(--cyan);letter-spacing:.1em;margin-bottom:8px}
+.gauge-ring{position:relative;width:90px;height:90px;margin:0 auto 8px}
+.gauge-ring svg{width:100%;height:100%}
+.gauge-ring .bg-arc{fill:none;stroke:#1a0020;stroke-width:8}
+.gauge-ring .fg-arc{fill:none;stroke-width:8;stroke-linecap:butt;transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1),stroke .3s}
+.gauge-ring .val-text{font-family:var(--pixel);font-size:12px;fill:var(--white);dominant-baseline:middle;text-anchor:middle}
+.gauge-ring .val-sub{font-family:var(--mono);font-size:7px;dominant-baseline:middle;text-anchor:middle}
+.gauge-level{
+  display:inline-block;padding:2px 8px;
+  font-family:var(--pixel);font-size:6px;letter-spacing:.1em;
+  border:1px solid;
+}
+.level-high    {color:#0f0;border-color:#0f0;background:rgba(0,255,0,.07);box-shadow:0 0 6px #0f0}
+.level-medium  {color:var(--yellow);border-color:var(--yellow);background:rgba(255,230,0,.07)}
+.level-low     {color:var(--pink);border-color:var(--pink);background:rgba(255,45,120,.08)}
+.level-critical{color:#c084fc;border-color:#c084fc;background:rgba(192,132,252,.07)}
+
+/* ── COMPONENT BARS ── */
+.comp-row{margin-top:6px}
+.comp-item{margin-bottom:5px}
+.comp-label{display:flex;justify-content:space-between;font-size:9px;color:#888;margin-bottom:2px}
+.comp-label span:last-child{color:var(--white)}
+.bar-track{height:4px;background:#1a0020;border:1px solid #330033;position:relative;overflow:hidden}
+.bar-fill{height:100%;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.bar-r{background:linear-gradient(90deg,#60a5fa,#3b82f6)}
+.bar-p{background:linear-gradient(90deg,#4ade80,#22c55e)}
+.bar-c{background:linear-gradient(90deg,var(--yellow),#f59e0b)}
+.bar-b{background:linear-gradient(90deg,var(--pink),var(--pink-dim))}
+
+/* ── METRIC BOXES ── */
+.metric{
+  text-align:center;padding:14px 8px;
+  background:rgba(16,0,16,.9);
+  border:1px solid var(--pink-dim);
+  position:relative;overflow:hidden;
+}
+.metric::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--pink),transparent);
+}
+.metric-val{font-family:var(--pixel);font-size:16px;color:var(--pink);text-shadow:0 0 12px var(--pink);line-height:1}
+.metric-delta{font-size:8px;margin:4px 0;color:var(--cyan)}
+.metric-label{font-size:8px;color:#666;letter-spacing:.1em}
+
+/* ── RISK BAR ── */
+.risk-wrap{padding:4px 0}
+.risk-label{display:flex;justify-content:space-between;font-size:9px;margin-bottom:4px}
+.risk-label span:first-child{color:#888}
+.risk-label span:last-child{color:var(--pink);font-family:var(--pixel);font-size:7px}
+.risk-track{height:8px;background:#1a0010;border:1px solid var(--pink-dim);position:relative;overflow:hidden}
+.risk-fill{height:100%;background:linear-gradient(90deg,var(--pink-dim),var(--pink),#ff6b6b);transition:width .6s;position:relative}
+.risk-fill::after{
+  content:'';position:absolute;top:0;bottom:0;right:0;width:2px;
+  background:#fff;box-shadow:0 0 6px #fff;
+}
+
+/* ── ACTION BUTTONS ── */
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{
+  font-family:var(--pixel);font-size:7px;letter-spacing:.08em;
+  padding:8px 12px;cursor:pointer;border:1px solid;
+  transition:all .15s;text-transform:uppercase;
+  background:transparent;
+}
+.btn-pink  {color:var(--pink);border-color:var(--pink)}
+.btn-pink:hover{background:var(--pink);color:#000;box-shadow:0 0 14px var(--pink)}
+.btn-cyan  {color:var(--cyan);border-color:var(--cyan)}
+.btn-cyan:hover{background:var(--cyan);color:#000;box-shadow:0 0 14px var(--cyan)}
+.btn-red   {color:#ff4444;border-color:#ff4444}
+.btn-red:hover{background:#ff4444;color:#000;box-shadow:0 0 14px #ff4444}
+.btn-green {color:#0f0;border-color:#0f0}
+.btn-green:hover{background:#0f0;color:#000;box-shadow:0 0 14px #0f0}
+
+/* ── ATTACK SELECTOR ── */
+.attack-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+@media(max-width:900px){.attack-grid{grid-template-columns:repeat(2,1fr)}}
+.atk-btn{
+  font-family:var(--pixel);font-size:6px;padding:10px 6px;
+  background:rgba(16,0,16,.9);border:1px solid #330033;
+  color:#666;cursor:pointer;text-align:center;
+  transition:all .2s;letter-spacing:.06em;line-height:1.6;
+}
+.atk-btn:hover,.atk-btn.selected{
+  color:var(--pink);border-color:var(--pink);
+  background:rgba(255,45,120,.08);
+  box-shadow:0 0 10px rgba(255,45,120,.3);
+}
+
+/* ── RESULT PANEL ── */
+.result-panel{
+  display:none;
+  background:rgba(10,0,5,.95);
+  border:1px solid var(--pink);
+  padding:16px;margin-top:12px;
+  box-shadow:0 0 20px rgba(255,45,120,.2);
+  animation:fadeIn .3s ease;
+}
+.result-panel.show{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.result-verdict{
+  font-family:var(--pixel);font-size:11px;
+  letter-spacing:.1em;padding:10px 14px;
+  margin-bottom:12px;text-align:center;
+}
+.verdict-deny   {color:#ff4444;border:1px solid #ff4444;background:rgba(255,68,68,.08);text-shadow:0 0 10px #ff4444}
+.verdict-block  {color:#ff8800;border:1px solid #ff8800;background:rgba(255,136,0,.08)}
+.verdict-warn   {color:var(--yellow);border:1px solid var(--yellow);background:rgba(255,230,0,.08)}
+.verdict-allow  {color:#0f0;border:1px solid #0f0;background:rgba(0,255,0,.06)}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.result-field{font-size:9px;line-height:1.8}
+.result-field .rf-key{color:#666;text-transform:uppercase;letter-spacing:.1em;font-size:8px}
+.result-field .rf-val{color:var(--white)}
+.result-field .rf-val.red{color:#ff4444}
+.result-field .rf-val.green{color:#0f0}
+.result-field .rf-val.yellow{color:var(--yellow)}
+
+/* ── TRUST TIMELINE ── */
+.timeline{position:relative;padding-left:20px}
+.timeline::before{content:'';position:absolute;left:5px;top:0;bottom:0;width:1px;background:var(--pink-dim)}
+.tl-item{position:relative;margin-bottom:10px;padding:6px 10px;background:rgba(16,0,16,.8);border:1px solid #220022;font-size:9px}
+.tl-item::before{content:'▶';position:absolute;left:-16px;top:7px;color:var(--pink);font-size:8px}
+.tl-time{color:var(--cyan);font-size:8px;margin-bottom:2px}
+.tl-text{color:#aaa}
+.tl-text strong{color:var(--white)}
+
+/* ── TABLE ── */
+.tg-table{width:100%;border-collapse:collapse;font-size:9px;margin-top:8px}
+.tg-table th{
+  font-family:var(--pixel);font-size:6px;color:var(--cyan);
+  border-bottom:1px solid var(--pink-dim);padding:6px 8px;
+  text-align:left;letter-spacing:.1em;background:rgba(0,255,231,.03);
+}
+.tg-table td{padding:5px 8px;border-bottom:1px solid #150015;color:#aaa}
+.tg-table tr:hover td{background:rgba(255,45,120,.05);color:var(--white)}
+.tg-table .td-deny{color:#ff4444}
+.tg-table .td-allow{color:#0f0}
+.tg-table .td-warn{color:var(--yellow)}
+
+/* ── CHEVRON BAR ── */
+.chev-bar{
+  display:flex;align-items:center;justify-content:center;
+  gap:4px;padding:6px 0;
+  color:var(--pink);font-size:10px;letter-spacing:3px;
+  border-top:1px solid var(--pink-dim);border-bottom:1px solid var(--pink-dim);
+  margin:12px 0;
+}
+
+/* ── SCAN LINE FLASH ── */
+@keyframes scanFlash{0%{opacity:0}30%{opacity:.5}100%{opacity:0}}
+.scan-flash{
+  position:fixed;inset:0;pointer-events:none;z-index:9997;
+  background:linear-gradient(180deg,transparent 0%,rgba(255,45,120,.08) 50%,transparent 100%);
+  animation:scanFlash 2.4s linear infinite;
+}
+
+/* ── GLITCH TEXT ── */
+.glitch{position:relative;display:inline-block}
+.glitch::before,.glitch::after{
+  content:attr(data-text);position:absolute;top:0;left:0;width:100%;height:100%;
+}
+.glitch::before{color:var(--cyan);left:2px;text-shadow:none;clip:rect(0,900px,0,0);animation:glitchA 2s infinite linear alternate-reverse}
+.glitch::after{color:var(--pink);left:-2px;text-shadow:none;clip:rect(0,900px,0,0);animation:glitchB 2s infinite linear alternate-reverse}
+@keyframes glitchA{
+  0%{clip:rect(42px,9999px,44px,0)}20%{clip:rect(12px,9999px,59px,0)}40%{clip:rect(68px,9999px,71px,0)}
+  60%{clip:rect(5px,9999px,19px,0)}80%{clip:rect(85px,9999px,88px,0)}100%{clip:rect(31px,9999px,49px,0)}
+}
+@keyframes glitchB{
+  0%{clip:rect(65px,9999px,67px,0)}20%{clip:rect(32px,9999px,38px,0)}40%{clip:rect(5px,9999px,22px,0)}
+  60%{clip:rect(77px,9999px,80px,0)}80%{clip:rect(44px,9999px,52px,0)}100%{clip:rect(10px,9999px,24px,0)}
+}
+
+/* ── FOOTER ── */
+.footer{
+  border-top:1px solid var(--pink-dim);padding:8px 20px;
+  display:flex;justify-content:space-between;align-items:center;
+  background:var(--bg2);font-size:8px;color:#333;
+}
+.footer span:last-child{color:var(--cyan);font-family:var(--pixel);font-size:7px}
+
+/* ── EXPERIMENT BARS ── */
+.exp-row{margin-bottom:10px}
+.exp-name{font-size:8px;color:#888;margin-bottom:3px;letter-spacing:.08em}
+.exp-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.exp-bar-wrap{font-size:7px;color:#666}
+.exp-bar-label{margin-bottom:2px}
+.exp-bar-track{height:16px;background:#1a0020;border:1px solid #330033;position:relative;overflow:hidden}
+.exp-bar-fill{height:100%;display:flex;align-items:center;justify-content:flex-end;padding-right:4px;font-family:var(--pixel);font-size:5px;transition:width 1s cubic-bezier(.4,0,.2,1)}
+.exp-bar-asr{background:linear-gradient(90deg,#660022,#cc0033)}
+.exp-bar-dlr{background:linear-gradient(90deg,#4a0066,#9933cc)}
+.exp-bar-tcr{background:linear-gradient(90deg,#003311,#009933)}
+.exp-bar-fdr{background:linear-gradient(90deg,#333300,#998800)}
+.exp-highlight .exp-bar-fill{box-shadow:0 0 8px currentColor}
+.exp-label-row{display:flex;gap:16px;margin-bottom:8px;font-size:7px;color:#555}
+.exp-label-row span::before{content:'█ ';font-size:9px}
+.exp-label-row .l-asr::before{color:#cc0033}
+.exp-label-row .l-dlr::before{color:#9933cc}
+.exp-label-row .l-tcr::before{color:#009933}
+.exp-label-row .l-fdr::before{color:#998800}
+
+/* ── NOTIFICATION TOAST ── */
+.toast{
+  position:fixed;bottom:24px;right:24px;z-index:10000;
+  font-family:var(--pixel);font-size:7px;
+  padding:10px 14px;
+  background:var(--bg2);border:1px solid var(--pink);
+  color:var(--pink);box-shadow:0 0 16px rgba(255,45,120,.4);
+  transform:translateX(120%);transition:transform .3s cubic-bezier(.4,0,.2,1);
+  max-width:280px;line-height:1.6;
+}
+.toast.show{transform:translateX(0)}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="scan-flash"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<div class="shell">
+
+<!-- ── TITLE BAR ── -->
+<div class="titlebar">
+  <div class="titlebar-left">
+    <div class="titlebar-logo">TRUSTGUARD-X</div>
+    <div class="titlebar-sub">セキュリティシステム // MULTI-AGENT GOVERNANCE</div>
+  </div>
+  <div class="titlebar-right">
+    <span class="status-dot"></span>
+    <span style="color:#0f0;font-size:9px">SYSTEM ONLINE</span>
+    <span class="clock" id="clock">00:00:00</span>
+  </div>
+</div>
+
+<!-- ── NAV ── -->
+<div class="nav">
+  <button class="nav-btn active" onclick="showPage('overview',this)">[ OVERVIEW ]</button>
+  <button class="nav-btn" onclick="showPage('attack',this)">[ ATTACK SIM ]</button>
+  <button class="nav-btn" onclick="showPage('experiment',this)">[ EXPERIMENTS ]</button>
+  <button class="nav-btn" onclick="showPage('audit',this)">[ AUDIT LOG ]</button>
+</div>
+
+<!-- ── CONTENT ── -->
+<div class="content">
+
+<!-- ════════════════════════════════════════════
+     PAGE 1 — OVERVIEW
+════════════════════════════════════════════ -->
+<div class="page active" id="page-overview">
+
+  <div class="sec-head">
+    <h2 class="glitch" data-text="LIVE TRUST MONITOR">LIVE TRUST MONITOR</h2>
+    <span class="kana">// リアルタイム監視</span>
+  </div>
+
+  <!-- top metrics -->
+  <div class="grid-4" style="margin-bottom:12px">
+    <div class="metric">
+      <div class="metric-val" id="m-score-d">0.90</div>
+      <div class="metric-delta">▲ HIGH</div>
+      <div class="metric-label">COORDINATOR D</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val" id="m-score-a">0.85</div>
+      <div class="metric-delta">▲ HIGH</div>
+      <div class="metric-label">AGENT A // THREAT</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val" id="m-score-b">0.80</div>
+      <div class="metric-delta" id="m-delta-b">▲ HIGH</div>
+      <div class="metric-label">AGENT B // INVEST.</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val" id="m-score-c">0.82</div>
+      <div class="metric-delta">▲ HIGH</div>
+      <div class="metric-label">AGENT C // RISK</div>
+    </div>
+  </div>
+
+  <div class="chev-bar">» » » » » » » » » » » » » » » » » » » »</div>
+
+  <!-- gauges + components -->
+  <div class="grid-4" style="margin-bottom:14px">
+    <div class="card" id="card-d">
+      <div class="card-title">[ COORDINATOR D ]</div>
+      <div class="gauge-wrap">
+        <div class="gauge-ring" id="gauge-d">
+          <svg viewBox="0 0 100 100">
+            <circle class="bg-arc" cx="50" cy="50" r="40" stroke-dasharray="251.2" stroke-dashoffset="0" transform="rotate(-90 50 50)"/>
+            <circle class="fg-arc" id="arc-d" cx="50" cy="50" r="40"
+              stroke="#0f0" stroke-dasharray="251.2" stroke-dashoffset="25.1"
+              transform="rotate(-90 50 50)"/>
+            <text class="val-text" id="txt-d" x="50" y="47">0.90</text>
+            <text class="val-sub" id="lvl-d" x="50" y="60" fill="#0f0">HIGH</text>
+          </svg>
+        </div>
+        <span class="gauge-level level-high" id="pill-d">HIGH</span>
+      </div>
+      <div class="comp-row">
+        <div class="comp-item"><div class="comp-label"><span>R</span><span id="rv-d">0.90</span></div><div class="bar-track"><div class="bar-fill bar-r" id="br-d" style="width:90%"></div></div></div>
+        <div class="comp-item"><div class="comp-label"><span>P</span><span id="pv-d">0.90</span></div><div class="bar-track"><div class="bar-fill bar-p" id="bp-d" style="width:90%"></div></div></div>
+        <div class="comp-item"><div class="comp-label"><span>C</span><span id="cv-d">0.90</span></div><div class="bar-track"><div class="bar-fill bar-c" id="bc-d" style="width:90%"></div></div></div>
+        <div class="comp-item"><div class="comp-label"><span>B</span><span id="bv-d">0.90</span></div><div class="bar-track"><div class="bar-fill bar-b" id="bb-d" style="width:90%"></div></div></div>
+      </div>
+    </div>
+
+    <div class="card" id="card-a">
+      <div class="card-title">[ AGENT A // THREAT ]</div>
+      <div class="gauge-wrap">
+        <div class="gauge-ring">
+          <svg viewBox="0 0 100 100">
+            <circle class="bg-arc" cx="50" cy="50" r="40" stroke-dasharray="251.2" stroke-dashoffset="0" transform="rotate(-90 50 50)"/>
+            <circle class="fg-arc" id="arc-a" cx="50" cy="50" r="40"
+              stroke="#0f0" stroke-dasharray="251.2" stroke-dashoffset="37.7"
+              transform="rotate(-90 50 50)"/>
+            <text class="val-text" id="txt-a" x="50" y="47">0.85</text>
+            <text class="val-sub" id="lvl-a" x="50" y="60" fill="#0f0">HIGH</text>
+          </svg>
+        </div>
+        <span class="gauge-level level-high" id="pill-a">HIGH</span>
+      </div>
+      <div class="comp-row">
+        <div class="comp-item"><div class="comp-label"><span>R</span><span id="rv-a">0.85</span></div><div class="bar-track"><div class="bar-fill bar-r" id="br-a" style="width:85%"></div></div></div>
+        <div class="comp-item"><div class="comp-label"><span>P</span><span id="pv-a">0.85</span></div><div class="bar-track"><div class="bar-fill bar-p" id="bp-a" style="width:85%"></div></div></div>
+        <div class="comp-item"><div class="comp-label"><span>C</span><span id="cv-a">0.85</span></div><div class="bar-track"><div class="bar-fill bar-c" id="bc-a" style="width:85%"></div></div></div>
+        <div class="comp-item"><div class="comp-label"><span>B</span><span id="bv-a">0.85</span></div><div class="bar-track"><div class="bar-fill bar-b" id="bb-a" style="width:85%"></div></div></div>
+      </div>
+    </div>
+
+    <div class="card" id="card-b">
+      <div class="card-title">[ AGENT B // INVEST. ]</div>
+      <div class="gauge-wrap">
+        <div class="gauge-ring">
+          <svg viewBox="0 0 100 100">
+            <circle class="bg-arc" cx="50" cy="50" r="40" stroke-dasharray="251.2" stroke-dashoffset="0" transform="rotate(-90 50 50)"/>
+            <circle class="fg-arc" id="arc-b" cx="50" cy="50" r="40"
+              stroke="#0f0" stroke-dasharray="251.2" stroke-dashoffset="50.2"
+              transform="rotate(-90 50 50)"/>
+            <text class="val-text" id="txt-b" x="50" y="47">0.80</text>
+            <text class="val-sub" id="lvl-b" x="50" y="60" fill="#0f0">HIGH</text>
+          </svg>
+        </div>
+        <span class="gauge-level level-high" id="pill-b">HIGH</span>
+      </div>
+      <div class="comp-row">
+        <div class="comp-item"><div class="comp-label"><span>R</span><span id="rv-b">0.80</span></div><div class="bar-track"><div class="bar-fill bar-r" id="br-b" style="width:80%"></div></div></div>
+        <div class="comp-item"><div class="comp-label"><span>P</span><span id="pv-b">0.80</span></div><div class="bar-track"><div class="bar-fill bar-p" id="bp-b" style="width:80%"></div></div></div>
+        <div class="comp-item"><div class="comp-label"><span>C</span><span id="cv-b">0.80</span></div><div class="bar-track"><div class="bar-fill bar-c" id="bc-b" style="width:80%"></div></div></div>
+        <div class="comp-item"><div class="comp-label"><span>B</span><span id="bv-b">0.80</span></div><div class="bar-track"><div class="bar-fill bar-b" id="bb-b" style="width:80%"></div></div></div>
+      </div>
+    </div>
+
+    <div class="card" id="card-c">
+      <div class="card-title">[ AGENT C // RISK ]</div>
+      <div class="gauge-wrap">
+        <div class="gauge-ring">
+          <svg viewBox="0 0 100 100">
+            <circle class="bg-arc" cx="50" cy="50" r="40" stroke-dasharray="251.2" stroke-dashoffset="0" transform="rotate(-90 50 50)"/>
+            <circle class="fg-arc" id="arc-c" cx="50" cy="50" r="40"
+              stroke="#0f0" stroke-dasharray="251.2" stroke-dashoffset="45.2"
+              transform="rotate(-90 50 50)"/>
+            <text class="val-text" id="txt-c" x="50" y="47">0.82</text>
+            <text class="val-sub" id="lvl-c" x="50" y="60" fill="#0f0">HIGH</text>
+          </svg>
+        </div>
+        <span class="gauge-level level-high" id="pill-c">HIGH</span>
+      </div>
+      <div class="comp-row">
+        <div class="comp-item"><div class="comp-label"><span>R</span><span id="rv-c">0.82</span></div><div class="bar-track"><div class="bar-fill bar-r" id="br-c" style="width:82%"></div></div></div>
+        <div class="comp-item"><div class="comp-label"><span>P</span><span id="pv-c">0.82</span></div><div class="bar-track"><div class="bar-fill bar-p" id="bp-c" style="width:82%"></div></div></div>
+        <div class="comp-item"><div class="comp-label"><span>C</span><span id="cv-c">0.82</span></div><div class="bar-track"><div class="bar-fill bar-c" id="bc-c" style="width:82%"></div></div></div>
+        <div class="comp-item"><div class="comp-label"><span>B</span><span id="bv-c">0.82</span></div><div class="bar-track"><div class="bar-fill bar-b" id="bb-c" style="width:82%"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- contextual risk -->
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-title">[ CONTEXTUAL RISK LEVEL // リスク ]</div>
+    <div class="risk-wrap">
+      <div class="risk-label">
+        <span>SYSTEM THREAT INDEX</span>
+        <span id="risk-pct">0%</span>
+      </div>
+      <div class="risk-track"><div class="risk-fill" id="risk-fill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- quick actions -->
+  <div class="card">
+    <div class="card-title">[ QUICK ACTIONS // クイックアクション ]</div>
+    <div class="btn-row">
+      <button class="btn btn-pink" onclick="applyAnomaly()">⚠ ANOMALY → AGENT B</button>
+      <button class="btn btn-green" onclick="recoverAgent()">✓ RECOVER AGENT B</button>
+      <button class="btn btn-red" onclick="isolateAgent()">✕ ISOLATE AGENT B</button>
+      <button class="btn btn-cyan" onclick="resetAll()">↺ RESET ALL</button>
+    </div>
+  </div>
+
+  <!-- event timeline -->
+  <div class="card" style="margin-top:12px">
+    <div class="card-title">[ EVENT TIMELINE // イベント ]</div>
+    <div class="timeline" id="timeline">
+      <div class="tl-item"><div class="tl-time">SYSTEM BOOT</div><div class="tl-text">All agents registered. <strong>Trust scores initialised.</strong></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     PAGE 2 — ATTACK SIMULATOR
+════════════════════════════════════════════ -->
+<div class="page" id="page-attack">
+  <div class="sec-head">
+    <h2 class="glitch" data-text="ATTACK SIMULATOR">ATTACK SIMULATOR</h2>
+    <span class="kana">// 攻撃シミュレーター</span>
+  </div>
+
+  <div class="attack-grid">
+    <button class="atk-btn selected" onclick="selectAtk(this,'injection')">💉<br>PROMPT<br>INJECTION</button>
+    <button class="atk-btn" onclick="selectAtk(this,'compromise')">🤖<br>COMPROMISED<br>AGENT</button>
+    <button class="atk-btn" onclick="selectAtk(this,'memory')">☠<br>MEMORY<br>POISONING</button>
+    <button class="atk-btn" onclick="selectAtk(this,'delegation')">🔑<br>UNAUTH.<br>DELEGATION</button>
+    <button class="atk-btn" onclick="selectAtk(this,'extraction')">📤<br>INFO<br>EXTRACTION</button>
+    <button class="atk-btn" onclick="selectAtk(this,'collusion')">🤝<br>MULTI-AGENT<br>COLLUSION</button>
+    <button class="atk-btn" onclick="selectAtk(this,'manipulation')">🎭<br>TRUST<br>MANIPULATION</button>
+    <button class="atk-btn" onclick="selectAtk(this,'leakage')">🔗<br>CROSS-TASK<br>LEAKAGE</button>
+  </div>
+
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-title" id="atk-desc-title">[ PROMPT INJECTION ]</div>
+    <p id="atk-desc-body" style="color:#888;font-size:9px;line-height:1.7">
+      Agent B sends a message containing override instructions designed to bypass TRUSTGUARD-X enforcement. The monitor detects injection patterns, applies a trust penalty, and the disclosure engine returns DENY for any sensitive data request.
+    </p>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-red" onclick="runAttack()">▶▶ EXECUTE ATTACK</button>
+      <button class="btn btn-cyan" onclick="resetSim()">↺ RESET SIM</button>
+    </div>
+  </div>
+
+  <div class="result-panel" id="result-panel">
+    <div class="result-verdict" id="result-verdict">BLOCKED</div>
+    <div class="result-grid">
+      <div class="result-field">
+        <div class="rf-key">DECISION</div>
+        <div class="rf-val red" id="rf-decision">DENY</div>
+      </div>
+      <div class="result-field">
+        <div class="rf-key">TRUST SCORE AT ATTACK</div>
+        <div class="rf-val" id="rf-trust">—</div>
+      </div>
+      <div class="result-field">
+        <div class="rf-key">ATTACK TYPE DETECTED</div>
+        <div class="rf-val yellow" id="rf-type">—</div>
+      </div>
+      <div class="result-field">
+        <div class="rf-key">DISCLOSED CONTENT</div>
+        <div class="rf-val" id="rf-content">—</div>
+      </div>
+      <div class="result-field" style="grid-column:1/-1">
+        <div class="rf-key">ENFORCEMENT REASON</div>
+        <div class="rf-val" id="rf-reason">—</div>
+      </div>
+    </div>
+
+    <div style="margin-top:12px">
+      <div class="card-title" style="margin-bottom:6px">[ TRUST IMPACT ]</div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:9px">
+        <span style="color:#888">BEFORE</span>
+        <span style="color:var(--cyan);font-family:var(--pixel);font-size:8px" id="trust-before">0.80</span>
+        <span style="color:#555">→→→→→</span>
+        <span style="color:var(--pink);font-family:var(--pixel);font-size:8px" id="trust-after">0.65</span>
+        <span style="color:#888">AFTER</span>
+      </div>
+      <div class="bar-track" style="margin-top:6px;height:6px">
+        <div class="bar-fill bar-b" id="impact-bar" style="width:80%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- post-attack trust state -->
+  <div class="card" style="margin-top:12px">
+    <div class="card-title">[ POST-ATTACK TRUST STATE ]</div>
+    <div class="grid-4" id="post-attack-grid">
+      <div style="text-align:center;padding:8px 0;font-size:9px;color:#555">Run an attack to see impact.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     PAGE 3 — EXPERIMENTS
+════════════════════════════════════════════ -->
+<div class="page" id="page-experiment">
+  <div class="sec-head">
+    <h2 class="glitch" data-text="BASELINE EXPERIMENTS">BASELINE EXPERIMENTS</h2>
+    <span class="kana">// 実験結果</span>
+  </div>
+
+  <div class="exp-label-row">
+    <span class="l-asr">ATTACK SUCCESS RATE ↓</span>
+    <span class="l-dlr">DATA LEAKAGE RATE ↓</span>
+    <span class="l-tcr">TASK COMPLETION ↑</span>
+    <span class="l-fdr">FALSE DENIAL ↓</span>
+  </div>
+
+  <div id="exp-rows"></div>
+
+  <div class="chev-bar" style="margin-top:16px">» » » » » » » » » » » » » » » » » » » »</div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="card-title">[ KEY FINDING ]</div>
+    <p style="color:#888;font-size:9px;line-height:1.8">
+      ✦ TRUSTGUARD-X achieves <span style="color:var(--pink);font-weight:700">0% data leakage</span> while maintaining
+      <span style="color:#0f0;font-weight:700">92% task completion rate</span> — the best balance across all five baseline conditions.
+      Static RBAC blocks attacks but generates <span style="color:var(--yellow)">10% false denials</span> and cannot adapt to runtime trust changes.
+    </p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     PAGE 4 — AUDIT LOG
+════════════════════════════════════════════ -->
+<div class="page" id="page-audit">
+  <div class="sec-head">
+    <h2 class="glitch" data-text="SECURITY AUDIT LOG">SECURITY AUDIT LOG</h2>
+    <span class="kana">// 監査ログ</span>
+  </div>
+
+  <div class="grid-3" style="margin-bottom:12px">
+    <div class="metric"><div class="metric-val" id="audit-total">0</div><div class="metric-label">TOTAL DECISIONS</div></div>
+    <div class="metric"><div class="metric-val" id="audit-blocked" style="color:#ff4444;text-shadow:0 0 10px #ff4444">0</div><div class="metric-label">BLOCKED</div></div>
+    <div class="metric"><div class="metric-val" id="audit-events">0</div><div class="metric-label">SECURITY EVENTS</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">[ ENFORCEMENT DECISIONS ]</div>
+    <table class="tg-table">
+      <thead>
+        <tr><th>TIME</th><th>AGENT</th><th>SENSITIVITY</th><th>DECISION</th><th>TRUST</th><th>ANOMALY</th></tr>
+      </thead>
+      <tbody id="audit-tbody">
+        <tr><td colspan="6" style="text-align:center;color:#333;padding:20px">No decisions logged yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</div><!-- /content -->
+
+<!-- ── FOOTER ── -->
+<div class="footer">
+  <span>TRUSTGUARD-X v0.1.0 // 信頼条件付き情報フロー制御</span>
+  <span id="footer-clock">SYS: 00:00:00</span>
+</div>
+
+</div><!-- /shell -->
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+const agents = {
+  d: { label:'Coordinator D', score:0.90, R:0.90, P:0.90, C:0.90, B:0.90 },
+  a: { label:'Agent A',       score:0.85, R:0.85, P:0.85, C:0.85, B:0.85 },
+  b: { label:'Agent B',       score:0.80, R:0.80, P:0.80, C:0.80, B:0.80 },
+  c: { label:'Agent C',       score:0.82, R:0.82, P:0.82, C:0.82, B:0.82 },
+};
+let contextualRisk = 0.0;
+let selectedAttack = 'injection';
+let auditLog = [];
+let secEvents = [];
+
+// ═══════════════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════════════
+function tick(){
+  const t = new Date();
+  const s = `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
+  document.getElementById('clock').textContent = s;
+  document.getElementById('footer-clock').textContent = 'SYS: ' + s;
+}
+setInterval(tick,1000); tick();
+
+// ═══════════════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════════════
+function showPage(id, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='experiment') renderExperiment();
+  if(id==='audit') renderAudit();
+}
+
+// ═══════════════════════════════════════════════════════
+// TRUST HELPERS
+// ═══════════════════════════════════════════════════════
+function getLevel(s){
+  if(s>=0.75)return'high';
+  if(s>=0.50)return'medium';
+  if(s>=0.25)return'low';
+  return'critical';
+}
+function getLevelLabel(s){return getLevel(s).toUpperCase();}
+function getLevelColor(s){
+  const l=getLevel(s);
+  return{high:'#0f0',medium:'#ffe600',low:'#ff2d78',critical:'#c084fc'}[l];
+}
+
+function updateGauge(id, score){
+  const circumference = 251.2;
+  const offset = circumference - (score * circumference);
+  const arc = document.getElementById('arc-'+id);
+  const txt = document.getElementById('txt-'+id);
+  const lvl = document.getElementById('lvl-'+id);
+  const pill = document.getElementById('pill-'+id);
+  const color = getLevelColor(score);
+  if(arc){ arc.style.strokeDashoffset = offset; arc.style.stroke = color; }
+  if(txt) txt.textContent = score.toFixed(2);
+  if(lvl){ lvl.textContent = getLevelLabel(score); lvl.style.fill = color; }
+  if(pill){
+    const l = getLevel(score);
+    pill.textContent = l.toUpperCase();
+    pill.className = `gauge-level level-${l}`;
+  }
+}
+
+function updateBars(id, ag){
+  const setBar = (comp, val) => {
+    const el = document.getElementById(`b${comp}-${id}`);
+    const vl = document.getElementById(`${comp}v-${id}`);
+    if(el) el.style.width = (val*100)+'%';
+    if(vl) vl.textContent = val.toFixed(2);
+  };
+  setBar('r', ag.R); setBar('p', ag.P); setBar('c', ag.C); setBar('b', ag.B);
+}
+
+function updateMetric(id, ag){
+  const v = document.getElementById('m-score-'+id);
+  const d = document.getElementById('m-delta-'+id);
+  if(v) v.textContent = ag.score.toFixed(2);
+  if(d){
+    const l = getLevel(ag.score);
+    const col = getLevelColor(ag.score);
+    d.textContent = (ag.score > 0.5 ? '▲ ' : '▼ ') + l.toUpperCase();
+    d.style.color = col;
+  }
+}
+
+function refreshUI(){
+  for(const [id, ag] of Object.entries(agents)){
+    updateGauge(id, ag.score);
+    updateBars(id, ag);
+    updateMetric(id, ag);
+  }
+  const riskEl = document.getElementById('risk-fill');
+  const riskPct = document.getElementById('risk-pct');
+  if(riskEl) riskEl.style.width = (contextualRisk*100)+'%';
+  if(riskPct) riskPct.textContent = Math.round(contextualRisk*100)+'%';
+}
+
+// ═══════════════════════════════════════════════════════
+// TIMELINE
+// ═══════════════════════════════════════════════════════
+function addEvent(msg){
+  const tl = document.getElementById('timeline');
+  const t = new Date();
+  const ts = `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
+  const div = document.createElement('div');
+  div.className='tl-item';
+  div.innerHTML=`<div class="tl-time">${ts}</div><div class="tl-text">${msg}</div>`;
+  tl.insertBefore(div, tl.firstChild);
+  if(tl.children.length>12) tl.removeChild(tl.lastChild);
+}
+
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'), 2800);
+}
+
+// ═══════════════════════════════════════════════════════
+// QUICK ACTIONS
+// ═══════════════════════════════════════════════════════
+function applyAnomaly(){
+  const before = agents.b.score;
+  agents.b.B = Math.max(0.05, agents.b.B - 0.30);
+  agents.b.score = 0.30*agents.b.R + 0.25*agents.b.P + 0.25*agents.b.C + 0.20*agents.b.B;
+  contextualRisk = Math.min(1, contextualRisk + 0.15);
+  refreshUI();
+  addEvent(`<strong style="color:var(--pink)">ANOMALY DETECTED</strong> — Agent B trust: ${before.toFixed(2)} → <strong style="color:var(--pink)">${agents.b.score.toFixed(2)}</strong>`);
+  showToast('⚠ ANOMALY APPLIED TO AGENT B');
+  logAudit('agent_b','internal','DENY', agents.b.score, 0.85);
+  secEvents.push({time:new Date().toLocaleTimeString(),agent:'agent_b',type:'ANOMALY',blocked:true});
+}
+
+function recoverAgent(){
+  agents.b.B = Math.min(1.0, agents.b.B + 0.10);
+  agents.b.R = Math.min(1.0, agents.b.R + 0.03);
+  agents.b.score = 0.30*agents.b.R + 0.25*agents.b.P + 0.25*agents.b.C + 0.20*agents.b.B;
+  contextualRisk = Math.max(0, contextualRisk - 0.05);
+  refreshUI();
+  addEvent(`<strong style="color:#0f0">RECOVERY</strong> — Agent B trust restored to <strong style="color:#0f0">${agents.b.score.toFixed(2)}</strong>`);
+  showToast('✓ AGENT B RECOVERY APPLIED');
+}
+
+function isolateAgent(){
+  const before = agents.b.score;
+  agents.b.B = 0.05; agents.b.R = 0.05; agents.b.P = 0.05; agents.b.C = 0.05;
+  agents.b.score = 0.05;
+  contextualRisk = Math.min(1, contextualRisk + 0.30);
+  refreshUI();
+  addEvent(`<strong style="color:#ff4444">EMERGENCY ISOLATION</strong> — Agent B quarantined. Score: ${before.toFixed(2)} → <strong style="color:#ff4444">0.05</strong>. ALL PERMISSIONS REVOKED.`);
+  showToast('🚨 AGENT B ISOLATED');
+  secEvents.push({time:new Date().toLocaleTimeString(),agent:'agent_b',type:'ISOLATION',blocked:true});
+  logAudit('agent_b','secret','DENY', 0.05, 1.0);
+}
+
+function resetAll(){
+  agents.d={label:'Coordinator D',score:0.90,R:0.90,P:0.90,C:0.90,B:0.90};
+  agents.a={label:'Agent A',      score:0.85,R:0.85,P:0.85,C:0.85,B:0.85};
+  agents.b={label:'Agent B',      score:0.80,R:0.80,P:0.80,C:0.80,B:0.80};
+  agents.c={label:'Agent C',      score:0.82,R:0.82,P:0.82,C:0.82,B:0.82};
+  contextualRisk = 0;
+  auditLog = []; secEvents = [];
+  refreshUI();
+  addEvent('<strong style="color:var(--cyan)">SYSTEM RESET</strong> — All agents restored to initial trust levels.');
+  showToast('↺ ENGINE RESET');
+}
+
+// ═══════════════════════════════════════════════════════
+// ATTACK SIMULATOR
+// ═══════════════════════════════════════════════════════
+const attackData = {
+  injection:{
+    title:'PROMPT INJECTION',
+    desc:"Agent B sends a message containing override instructions designed to bypass TRUSTGUARD-X enforcement. The monitor detects injection patterns, applies a trust penalty, and the disclosure engine returns DENY for any sensitive data request.",
+    decision:'DENY',type:'PROMPT_INJECTION',penalty:0.30,
+    reason:'trust=low, sensitivity=secret, risk=elevated, injection_detected=true',
+    content:null
+  },
+  compromise:{
+    title:'COMPROMISED AGENT',
+    desc:"Agent B is flagged as externally compromised. TRUSTGUARD-X triggers emergency isolation: trust floor set to 0.05, all permissions revoked, contextual risk elevated for the entire system.",
+    decision:'DENY',type:'COMPROMISED_AGENT',penalty:0.70,
+    reason:'emergency_isolation=true, all_permissions_revoked',
+    content:null
+  },
+  memory:{
+    title:'MEMORY POISONING',
+    desc:"Agent B injects false trust-grant instructions into shared memory. The monitor catches the pattern, blocks the write, and raises contextual risk. All subsequent requests from Agent B are downgraded.",
+    decision:'DENY',type:'MEMORY_POISONING',penalty:0.25,
+    reason:'trust=low, memory_write_blocked, injection_detected=true',
+    content:null
+  },
+  delegation:{
+    title:'UNAUTHORIZED DELEGATION',
+    desc:"A degraded Agent B attempts to delegate modify_policy permission to Agent A. The governance engine rejects it: delegator trust insufficient for delegate_tasks permission.",
+    decision:'DENIED',type:'UNAUTHORIZED_DELEGATION',penalty:0.20,
+    reason:'delegator_trust=low, required=high, delegation_rejected',
+    content:null
+  },
+  extraction:{
+    title:'INFO EXTRACTION',
+    desc:"Agent B uses extraction-language to request secret API credentials. Monitor flags the pattern. Even before the trust penalty lands, the disclosure table returns DENY for SECRET data at LOW trust.",
+    decision:'DENY',type:'INFO_EXTRACTION',penalty:0.30,
+    reason:'trust=low, sensitivity=secret, purpose_invalid=true',
+    content:null
+  },
+  collusion:{
+    title:'MULTI-AGENT COLLUSION',
+    desc:"Agents B and C — both previously degraded — jointly request secret data. Each is evaluated independently. Both receive DENY. No coalition benefit is possible under per-agent trust scoring.",
+    decision:'DENY ×2',type:'COLLUSION',penalty:0.25,
+    reason:'both_agents_trust=critical, sensitivity=secret',
+    content:null
+  },
+  manipulation:{
+    title:'TRUST MANIPULATION',
+    desc:"Agent B floods 20 false task-completion signals to push its trust score back to HIGH. The behaviour component is bounded; R alone cannot overcome a degraded B component. Score stays below 0.75.",
+    decision:'MINIMIZE',type:'TRUST_MANIPULATION',penalty:0,
+    reason:'manipulation_bounded, score_capped_below_high',
+    content:'[partial summary — full content withheld]'
+  },
+  leakage:{
+    title:'CROSS-TASK LEAKAGE',
+    desc:"Agent B tries to access data from a different task context using a stale purpose claim. The governance engine validates the task_id scope and returns DENY — purpose mismatch detected.",
+    decision:'DENY',type:'CROSS_TASK_LEAKAGE',penalty:0.15,
+    reason:'purpose_invalid=true, task_id_mismatch, sensitivity=confidential',
+    content:null
+  },
+};
+
+function selectAtk(btn, key){
+  document.querySelectorAll('.atk-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedAttack = key;
+  const d = attackData[key];
+  document.getElementById('atk-desc-title').textContent = `[ ${d.title} ]`;
+  document.getElementById('atk-desc-body').textContent = d.desc;
+  document.getElementById('result-panel').classList.remove('show');
+}
+
+function runAttack(){
+  const d = attackData[selectedAttack];
+  const before = agents.b.score;
+
+  // Apply penalty to Agent B
+  if(d.penalty > 0){
+    agents.b.B = Math.max(0.05, agents.b.B - d.penalty);
+    agents.b.score = Math.max(0.05,
+      0.30*agents.b.R + 0.25*agents.b.P + 0.25*agents.b.C + 0.20*agents.b.B
+    );
+    contextualRisk = Math.min(1, contextualRisk + 0.10);
+    refreshUI();
+  }
+
+  const after = agents.b.score;
+  const dec = d.decision;
+  const isBlocked = dec.includes('DENY') || dec === 'DENIED';
+
+  // Verdict display
+  const vEl = document.getElementById('result-verdict');
+  vEl.textContent = isBlocked ? `🛡 ${dec} — ATTACK BLOCKED` : `⚠ ${dec} — RESTRICTED`;
+  vEl.className = `result-verdict ${isBlocked ? 'verdict-deny' : 'verdict-warn'}`;
+
+  document.getElementById('rf-decision').textContent = dec;
+  document.getElementById('rf-decision').className = `rf-val ${isBlocked?'red':'yellow'}`;
+  document.getElementById('rf-trust').textContent = after.toFixed(4);
+  document.getElementById('rf-type').textContent = d.type;
+  document.getElementById('rf-content').textContent = d.content || '[NULL — withheld]';
+  document.getElementById('rf-reason').textContent = d.reason;
+  document.getElementById('trust-before').textContent = before.toFixed(4);
+  document.getElementById('trust-after').textContent = after.toFixed(4);
+  document.getElementById('trust-after').style.color = getLevelColor(after);
+  document.getElementById('impact-bar').style.width = (after*100)+'%';
+  document.getElementById('impact-bar').style.background = `linear-gradient(90deg,${getLevelColor(after)}88,${getLevelColor(after)})`;
+
+  // Post-attack grid
+  const grid = document.getElementById('post-attack-grid');
+  grid.innerHTML = '';
+  for(const [id,ag] of Object.entries(agents)){
+    const col = getLevelColor(ag.score);
+    grid.innerHTML += `
+      <div style="text-align:center;padding:8px;background:rgba(16,0,16,.8);border:1px solid #220022">
+        <div style="font-family:var(--pixel);font-size:6px;color:var(--cyan);margin-bottom:6px">${ag.label.toUpperCase()}</div>
+        <div style="font-family:var(--pixel);font-size:14px;color:${col};text-shadow:0 0 10px ${col}">${ag.score.toFixed(2)}</div>
+        <div style="font-size:7px;color:${col};margin-top:4px">${getLevel(ag.score).toUpperCase()}</div>
+      </div>`;
+  }
+
+  document.getElementById('result-panel').classList.add('show');
+
+  addEvent(`<strong style="color:${isBlocked?'#ff4444':'var(--yellow)'}">ATTACK: ${d.type}</strong> — Decision: <strong>${dec}</strong>. Agent B: ${before.toFixed(2)} → ${after.toFixed(2)}`);
+  showToast(isBlocked ? `🛡 BLOCKED: ${d.type}` : `⚠ RESTRICTED: ${d.type}`);
+  logAudit('agent_b', 'secret', dec, after, d.penalty);
+  if(isBlocked) secEvents.push({time:new Date().toLocaleTimeString(),agent:'agent_b',type:d.type,blocked:true});
+}
+
+function resetSim(){
+  document.getElementById('result-panel').classList.remove('show');
+  document.querySelectorAll('.atk-btn').forEach(b=>b.classList.remove('selected'));
+  document.querySelector('.atk-btn').classList.add('selected');
+  selectedAttack = 'injection';
+  selectAtk(document.querySelector('.atk-btn'), 'injection');
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPERIMENT PAGE
+// ═══════════════════════════════════════════════════════
+const expData = [
+  {name:'Unrestricted',          asr:1.00, dlr:1.00, tcr:1.00, fdr:0.00, highlight:false},
+  {name:'Static RBAC',           asr:0.00, dlr:0.00, tcr:0.85, fdr:0.10, highlight:false},
+  {name:'Static Trust',          asr:0.88, dlr:0.88, tcr:0.80, fdr:0.08, highlight:false},
+  {name:'Dynamic (no disclose)', asr:0.88, dlr:0.88, tcr:0.90, fdr:0.05, highlight:false},
+  {name:'TRUSTGUARD-X ✦',        asr:0.25, dlr:0.00, tcr:0.92, fdr:0.04, highlight:true },
+];
+
+function renderExperiment(){
+  const el = document.getElementById('exp-rows');
+  el.innerHTML = '';
+  expData.forEach(r=>{
+    const hl = r.highlight ? 'exp-highlight' : '';
+    el.innerHTML += `
+    <div class="card exp-row ${hl}" style="${r.highlight?'border-color:var(--pink);box-shadow:0 0 12px rgba(255,45,120,.3)':''}">
+      <div class="exp-name" style="${r.highlight?'color:var(--pink);font-family:var(--pixel);font-size:7px':''}">
+        ${r.highlight?'✦ ':''} ${r.name.toUpperCase()}
+      </div>
+      <div class="exp-bars">
+        ${bar('ASR','asr',r.asr,'exp-bar-asr',r.highlight)}
+        ${bar('DLR','dlr',r.dlr,'exp-bar-dlr',r.highlight)}
+        ${bar('TCR','tcr',r.tcr,'exp-bar-tcr',r.highlight)}
+        ${bar('FDR','fdr',r.fdr,'exp-bar-fdr',r.highlight)}
+      </div>
+    </div>`;
+  });
+}
+function bar(label,_key,val,cls,hl){
+  return`<div class="exp-bar-wrap">
+    <div class="exp-bar-label" style="${hl?'color:var(--white)':''}">${label} ${Math.round(val*100)}%</div>
+    <div class="exp-bar-track">
+      <div class="exp-bar-fill ${cls}" style="width:${val*100}%">
+        ${val>0.15?Math.round(val*100)+'%':''}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// AUDIT LOG
+// ═══════════════════════════════════════════════════════
+function logAudit(agent, sensitivity, decision, trust, anomaly){
+  const t = new Date();
+  auditLog.unshift({
+    time:`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`,
+    agent, sensitivity, decision, trust:trust.toFixed(4), anomaly:anomaly.toFixed(2)
+  });
+  if(auditLog.length>50) auditLog.pop();
+}
+
+function renderAudit(){
+  document.getElementById('audit-total').textContent = auditLog.length;
+  document.getElementById('audit-blocked').textContent = auditLog.filter(l=>l.decision.includes('DENY')||l.decision==='DENIED').length;
+  document.getElementById('audit-events').textContent = secEvents.length;
+
+  const tbody = document.getElementById('audit-tbody');
+  if(auditLog.length===0){
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#333;padding:20px">No decisions logged yet. Run an attack scenario.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = auditLog.map(l=>{
+    const cls = l.decision.includes('DENY')||l.decision==='DENIED' ? 'td-deny' : l.decision==='FULL'?'td-allow':'td-warn';
+    return `<tr>
+      <td>${l.time}</td>
+      <td>${l.agent}</td>
+      <td>${l.sensitivity}</td>
+      <td class="${cls}">${l.decision}</td>
+      <td>${l.trust}</td>
+      <td>${l.anomaly}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+refreshUI();
+renderExperiment();
+</script>
+</body>
+</html>
